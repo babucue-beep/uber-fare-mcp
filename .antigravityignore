@@ -1,0 +1,27 @@
+# Dependencies & virtual environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+
+# Build outputs & caches
+.next/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Lockfiles
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Version control
+.git/
+
+# Large binary & media files
+*.png
+*.jpg
+*.mp4
+*.zip
+*.pdf

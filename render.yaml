@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: uber-fare-mcp
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: MCP_API_KEY
+        generateValue: true
+      - key: UBER_SERVER_TOKEN
+        sync: false
+      - key: DEFAULT_COUNTRY
+        value: "in"
+      - key: TIMEZONE
+        value: "Asia/Kolkata"
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
