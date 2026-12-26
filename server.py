@@ -21,6 +21,7 @@ import sys
 import time
 from datetime import datetime, timedelta
 from typing import Any, Literal
+from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -638,6 +639,35 @@ def _summarize_weather_brief(weather: dict[str, Any] | None) -> dict[str, Any] |
     return {k: v for k, v in weather.items() if k != "hourly"}
 
 
+def _build_uber_deeplinks(
+    pickup_lat: float,
+    pickup_lon: float,
+    pickup_name: str,
+    dropoff_lat: float,
+    dropoff_lon: float,
+    dropoff_name: str,
+) -> dict[str, str]:
+    """Build Uber universal web and native app deep links with pre-filled pickup/dropoff pins."""
+    params = urlencode(
+        {
+            "action": "setPickup",
+            "pickup[latitude]": f"{pickup_lat:.6f}",
+            "pickup[longitude]": f"{pickup_lon:.6f}",
+            "pickup[nickname]": pickup_name,
+            "pickup[formatted_address]": pickup_name,
+            "dropoff[latitude]": f"{dropoff_lat:.6f}",
+            "dropoff[longitude]": f"{dropoff_lon:.6f}",
+            "dropoff[nickname]": dropoff_name,
+            "dropoff[formatted_address]": dropoff_name,
+        },
+        quote_via=quote,
+    )
+    return {
+        "universal_url": f"https://m.uber.com/ul/?{params}",
+        "app_url": f"uber://riderequest?{params}",
+    }
+
+
 # ---------------------------------------------------------------------------
 # MCP Server & Tools
 # ---------------------------------------------------------------------------
@@ -714,6 +744,15 @@ async def estimate_uber_fare(
         override=surge_multiplier,
     )
 
+    deep_links = _build_uber_deeplinks(
+        pickup_lat=pickup_loc["lat"],
+        pickup_lon=pickup_loc["lon"],
+        pickup_name=pickup_loc.get("display_name") or pickup,
+        dropoff_lat=dropoff_loc["lat"],
+        dropoff_lon=dropoff_loc["lon"],
+        dropoff_name=dropoff_loc.get("display_name") or dropoff,
+    )
+
     if live_estimates is not None:
         filtered = (
             live_estimates
@@ -727,6 +766,7 @@ async def estimate_uber_fare(
             "pickup": pickup_loc,
             "dropoff": dropoff_loc,
             "route": route,
+            "deep_links": deep_links,
             "weather": _summarize_weather_brief(weather),
             "weather_error": weather_error,
             "estimates": filtered or live_estimates,
@@ -768,6 +808,7 @@ async def estimate_uber_fare(
         "pickup": pickup_loc,
         "dropoff": dropoff_loc,
         "route": route,
+        "deep_links": deep_links,
         "surge": surge,
         "weather": _summarize_weather_brief(weather),
         "weather_error": weather_error,
@@ -832,6 +873,7 @@ async def compare_ride_options(
         "currency": result["currency"],
         "city": result.get("city"),
         "route": result["route"],
+        "deep_links": result.get("deep_links"),
         "surge": result.get("surge"),
         "weather": result.get("weather"),
         "filter": {"passengers": passengers, "sort_by": sort_by},
